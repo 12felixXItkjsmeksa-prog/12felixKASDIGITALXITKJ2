@@ -1,82 +1,92 @@
 from datetime import date
 from database import koneksi
+from siswa import tampilkan_siswa
+
+def input_rupiah(prompt="Jumlah rupiah: "):
+    raw = input(prompt).strip().replace("Rp", "").replace("rp", "").replace(".", "").replace(",", "")
+    try:
+        nilai = int(raw)
+        if nilai <= 0:
+            raise ValueError
+        return nilai
+    except ValueError:
+        print("Jumlah harus angka positif. Contoh: 5000")
+        return None
+
+def input_tanggal():
+    raw = input("Tanggal YYYY-MM-DD [hari ini]: ").strip()
+    if not raw:
+        return date.today().isoformat()
+    try:
+        return date.fromisoformat(raw).isoformat()
+    except ValueError:
+        print("Format tanggal salah. Contoh: 2026-12-06")
+        return None
 
 def catat_pembayaran():
-    print("\n--- PEMBAYARAN KAS ---")
-    conn = koneksi()
-    siswa = conn.execute("SELECT id, nama, kelas FROM siswa ORDER BY nama").fetchall()
-
-    if not siswa:
-        print("Belum ada siswa. Tambahkan data siswa terlebih dahulu.")
-        conn.close()
-        return
-
-    print("{:<5} {:<25} {:<12}".format("ID", "NAMA", "KELAS"))
-    print("-" * 45)
-    for item in siswa:
-        print("{:<5} {:<25} {:<12}".format(item[0], item[1], item[2]))
-
+    print("\n=== CATAT PEMBAYARAN KAS ===")
+    tampilkan_siswa()
     try:
-        id_siswa = int(input("\nID siswa yang membayar: "))
-        jumlah = int(input("Jumlah pembayaran (rupiah): "))
-        if jumlah <= 0:
-            print("Jumlah pembayaran harus lebih dari nol.")
-            conn.close()
-            return
+        sid = int(input("Masukkan ID siswa: ").strip())
+        if sid <= 0:
+            raise ValueError
     except ValueError:
-        print("ID dan jumlah pembayaran harus berupa angka.")
-        conn.close()
+        print("ID harus berupa angka positif.")
         return
-
-    ada = conn.execute("SELECT id FROM siswa WHERE id = ?", (id_siswa,)).fetchone()
-    if ada is None:
+    conn = koneksi()
+    siswa = conn.execute("SELECT nama FROM siswa WHERE id=?", (sid,)).fetchone()
+    conn.close()
+    if not siswa:
         print("ID siswa tidak ditemukan.")
-        conn.close()
         return
-
-    keterangan = input("Keterangan (contoh: Kas November): ").strip()
-    tanggal = date.today().isoformat()
-
-    conn.execute("""
-        INSERT INTO transaksi (siswa_id, jumlah, tanggal, keterangan)
-        VALUES (?, ?, ?, ?)
-    """, (id_siswa, jumlah, tanggal, keterangan))
+    jumlah = input_rupiah("Jumlah pembayaran (Rp): ")
+    if jumlah is None:
+        return
+    ket = input("Keterangan [Pembayaran kas]: ").strip() or "Pembayaran kas"
+    tanggal = input_tanggal()
+    if tanggal is None:
+        return
+    conn = koneksi()
+    conn.execute("INSERT INTO transaksi(siswa_id,jumlah,tanggal,keterangan) VALUES(?,?,?,?)",
+                 (sid, jumlah, tanggal, ket))
     conn.commit()
     conn.close()
-    print("Pembayaran berhasil disimpan.")
+    print(f"BERHASIL: pembayaran {siswa[0]} sebesar Rp{jumlah:,} tersimpan.")
 
-def riwayat_pembayaran():
+def catat_pengeluaran():
+    print("\n=== CATAT PENGELUARAN KAS ===")
+    kategori = input("Kategori (ATK/konsumsi/kegiatan): ").strip()
+    if not kategori:
+        print("Kategori wajib diisi.")
+        return
+    jumlah = input_rupiah("Jumlah pengeluaran (Rp): ")
+    if jumlah is None:
+        return
+    ket = input("Keterangan: ").strip()
+    if not ket:
+        print("Keterangan wajib diisi.")
+        return
+    tanggal = input_tanggal()
+    if tanggal is None:
+        return
     conn = koneksi()
-    data = conn.execute("""
-        SELECT transaksi.id, siswa.nama, transaksi.jumlah,
-               transaksi.tanggal, transaksi.keterangan
-        FROM transaksi
-        JOIN siswa ON siswa.id = transaksi.siswa_id
-        ORDER BY transaksi.id DESC
-    """).fetchall()
+    conn.execute("INSERT INTO pengeluaran(kategori,jumlah,tanggal,keterangan) VALUES(?,?,?,?)",
+                 (kategori, jumlah, tanggal, ket))
+    conn.commit()
     conn.close()
+    print(f"BERHASIL: pengeluaran Rp{jumlah:,} tersimpan.")
 
-    print("\n--- RIWAYAT PEMBAYARAN ---")
-    if not data:
+def riwayat_transaksi():
+    conn = koneksi()
+    masuk = conn.execute("""SELECT t.tanggal,'MASUK',s.nama,t.jumlah,t.keterangan
+        FROM transaksi t JOIN siswa s ON s.id=t.siswa_id""").fetchall()
+    keluar = conn.execute("SELECT tanggal,'KELUAR',kategori,jumlah,keterangan FROM pengeluaran").fetchall()
+    conn.close()
+    semua = masuk + keluar
+    semua.sort(key=lambda x: x[0], reverse=True)
+    print("\n=== RIWAYAT KAS ===")
+    if not semua:
         print("Belum ada transaksi.")
         return
-
-    for id_trx, nama, jumlah, tanggal, keterangan in data:
-        print(f"#{id_trx} | {tanggal} | {nama} | Rp{jumlah:,} | {keterangan or '-'}")
-
-def menu_transaksi():
-    while True:
-        print("\n--- MENU TRANSAKSI ---")
-        print("1. Catat pembayaran")
-        print("2. Riwayat pembayaran")
-        print("3. Kembali")
-        pilih = input("Pilih: ").strip()
-
-        if pilih == "1":
-            catat_pembayaran()
-        elif pilih == "2":
-            riwayat_pembayaran()
-        elif pilih == "3":
-            break
-        else:
-            print("Pilihan tidak valid.")
+    for tanggal, tipe, nama, jumlah, ket in semua:
+        print(f"{tanggal} | {tipe:<6} | {nama} | Rp{jumlah:,} | {ket}")
