@@ -1,49 +1,23 @@
-# Aplikasi Kas Digital
+# Aplikasi Kas Digital XI TKJ 2
 
-**Judul:** Sistem Pengelolaan Kas Kelas Berbasis Python
-
-## Deskripsi
-Aplikasi ini membantu pengurus kelas mencatat data siswa, pembayaran kas, riwayat transaksi, total pemasukan, dan status pembayaran bulanan. Data disimpan secara lokal menggunakan SQLite.
-
-## Fitur
-- CRUD (tambah, tampil, ubah, hapus) data siswa.
-- Pencatatan pembayaran kas.
-- Riwayat transaksi.
-- Laporan total pemasukan dan rincian pembayaran.
-- Pemeriksaan status pembayaran bulan berjalan berdasarkan target kas per siswa.
-
-## Struktur folder
-```text
-kas_digital/
-|-- main.py
-|-- database.py
-|-- siswa.py
-|-- transaksi.py
-|-- laporan.py
-|-- README.md
-|-- kas_digital.db  (dibuat otomatis saat program dijalankan)
-```
+Aplikasi Python sederhana untuk mencatat **pembayaran kas siswa** dan **pengeluaran kas kelas**.
 
 ## Cara menjalankan di PyDroid 3
-1. Ekstrak folder proyek.
-2. Simpan semua file `.py` dalam satu folder.
-3. Buka `main.py` menggunakan PyDroid 3.
-4. Tekan tombol Run.
-5. Database `kas_digital.db` dibuat otomatis.
+1. Ekstrak ZIP.
+2. Pastikan `main.py`, `database.py`, `siswa.py`, `transaksi.py`, dan `laporan.py` berada dalam satu folder.
+3. Buka `main.py` di PyDroid 3 lalu tekan Run (▶).
+4. Pilih menu 1 untuk pembayaran atau menu 2 untuk pengeluaran.
 
-Tidak memerlukan instalasi library tambahan karena menggunakan modul bawaan Python.
+## Cara mencatat pembayaran
+Menu 1 → masukkan ID siswa → jumlah rupiah (misalnya 5000) → keterangan → tanggal (kosong = hari ini).
 
-## Alur pengujian
-1. Tambahkan beberapa siswa.
-2. Tampilkan dan ubah data siswa.
-3. Catat pembayaran salah satu siswa.
-4. Buka riwayat pembayaran.
-5. Buka laporan total pemasukan dan status pembayaran bulan ini.
+## Cara mencatat pengeluaran
+Menu 2 → kategori → jumlah rupiah → keterangan → tanggal (kosong = hari ini).
 
-## Catatan
-Status bulan ini membandingkan total transaksi siswa pada bulan berjalan dengan target kas yang dimasukkan saat laporan dibuka. Pastikan tanggal perangkat benar.
+## Saldo
+Menu 4 menampilkan total pembayaran, total pengeluaran, dan saldo kas (pemasukan dikurangi pengeluaran).
 
-## Daftar siswa XI TKJ 2
-Database akan otomatis diisi dengan 37 nama siswa kelas XI TKJ 2 berdasarkan daftar peserta yang diberikan, saat program pertama kali dijalankan dan tabel siswa masih kosong. Kelas setiap siswa diatur sebagai `XI TKJ 2`.
+## Database
+`kas_digital.db` dibuat otomatis di folder program. Daftar 37 siswa XI TKJ 2 ditambahkan hanya saat tabel siswa masih kosong. Jika sudah ada database lama, program akan menggunakan database tersebut dan menambahkan tabel pengeluaran jika belum tersedia.
 
-Jika database lama sudah berisi data siswa, daftar awal tidak akan dimasukkan ulang agar data yang sudah ada tidak tertimpa. Untuk menggunakan daftar otomatis pada instalasi baru, jalankan program dengan database baru/kosong.
+**Penting:** Cadangkan file `kas_digital.db` sebelum mengganti atau mengedit program. Jangan hapus database jika ingin mempertahankan transaksi.
